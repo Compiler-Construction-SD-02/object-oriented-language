@@ -27,6 +27,7 @@ import com.innopolis.olang.parser.ast.WhileLoop;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -53,6 +54,12 @@ public final class SemanticAnalyzer {
     /** Известные на этапе компиляции длины массивов - для проверки выхода за границу. */
     private final Map<VariableSymbol, Integer> arrayLengths = new HashMap<>();
 
+    private final Map<Expression, ClassSymbol> expressionTypes = new IdentityHashMap<>();
+
+    private final Map<MethodCall, MethodSymbol> resolvedCalls = new IdentityHashMap<>();
+
+    private final Map<ConstructorInvocation, MethodSymbol> resolvedConstructions = new IdentityHashMap<>();
+
     private ClassSymbol currentClass;
 
     /** Метод или конструктор, тело которого сейчас проверяем. */
@@ -72,6 +79,18 @@ public final class SemanticAnalyzer {
 
     public SymbolTable getSymbols() {
         return symbols;
+    }
+
+    public ClassSymbol typeOfExpression(Expression expression) {
+        return expressionTypes.get(expression);
+    }
+
+    public MethodSymbol resolvedCall(MethodCall call) {
+        return resolvedCalls.get(call);
+    }
+
+    public MethodSymbol resolvedConstruction(ConstructorInvocation invocation) {
+        return resolvedConstructions.get(invocation);
     }
 
     // проход 1: классы
@@ -380,7 +399,7 @@ public final class SemanticAnalyzer {
         if (target == null) {
             return;
         }
-        // Длина массива после присваивания нам больше не известна.
+
         arrayLengths.remove(target);
 
         if (valueType == SymbolTable.VOID) {
@@ -452,6 +471,12 @@ public final class SemanticAnalyzer {
     // типы выражений
 
     private ClassSymbol typeOf(Expression expression) {
+        ClassSymbol type = computeType(expression);
+        expressionTypes.put(expression, type);
+        return type;
+    }
+
+    private ClassSymbol computeType(Expression expression) {
         if (expression instanceof IntegerLiteral) {
             return symbols.find("Integer");
         }
@@ -480,11 +505,6 @@ public final class SemanticAnalyzer {
         return SymbolTable.UNKNOWN;
     }
 
-    /**
-     * Integer(0) - создание объекта, а IsOdd(n) внутри своего класса - вызов
-     * собственного метода. Парсер их не различает: и то и другое записано как
-     * "имя со скобками". Разбираемся здесь, по таблице символов.
-     */
     private ClassSymbol typeOfConstructorInvocation(ConstructorInvocation invocation) {
         List<ClassSymbol> argumentTypes = typesOf(invocation.getArguments());
         ClassSymbol target = symbols.find(invocation.getClassName());
@@ -494,6 +514,8 @@ public final class SemanticAnalyzer {
             if (constructor == null) {
                 error(invocation.getSpan(), "class '" + target.getName()
                         + "' has no constructor applicable to " + describe(argumentTypes));
+            } else {
+                resolvedConstructions.put(invocation, constructor);
             }
             return target;
         }
@@ -502,8 +524,13 @@ public final class SemanticAnalyzer {
                 ? List.of()
                 : currentClass.findMethods(invocation.getClassName());
         if (!candidates.isEmpty()) {
-            return returnTypeOf(candidates, argumentTypes, invocation.getClassName(),
-                    currentClass, invocation.getSpan());
+            MethodSymbol method = resolveOrReport(candidates, argumentTypes,
+                    invocation.getClassName(), currentClass, invocation.getSpan());
+            if (method == null) {
+                return SymbolTable.UNKNOWN;
+            }
+            resolvedConstructions.put(invocation, method);
+            return method.getReturnType() == null ? SymbolTable.VOID : method.getReturnType();
         }
 
         error(invocation.getSpan(),
@@ -532,8 +559,13 @@ public final class SemanticAnalyzer {
                     + call.getMethodName() + "'");
             return SymbolTable.UNKNOWN;
         }
-        return returnTypeOf(candidates, argumentTypes, call.getMethodName(),
+        MethodSymbol method = resolveOrReport(candidates, argumentTypes, call.getMethodName(),
                 receiverType, call.getSpan());
+        if (method == null) {
+            return SymbolTable.UNKNOWN;
+        }
+        resolvedCalls.put(call, method);
+        return method.getReturnType() == null ? SymbolTable.VOID : method.getReturnType();
     }
 
     private ClassSymbol typeOfFieldAccess(FieldAccess access) {
@@ -550,22 +582,17 @@ public final class SemanticAnalyzer {
         return field.getType();
     }
 
-    private ClassSymbol returnTypeOf(List<MethodSymbol> candidates, List<ClassSymbol> argumentTypes,
-                                     String name, ClassSymbol owner, Span span) {
+    private MethodSymbol resolveOrReport(List<MethodSymbol> candidates,
+                                         List<ClassSymbol> argumentTypes,
+                                         String name, ClassSymbol owner, Span span) {
         MethodSymbol method = resolve(candidates, argumentTypes);
         if (method == null) {
             error(span, "no method '" + name + "' of class '" + owner.getName()
                     + "' is applicable to " + describe(argumentTypes));
-            return SymbolTable.UNKNOWN;
         }
-        return method.getReturnType() == null ? SymbolTable.VOID : method.getReturnType();
+        return method;
     }
 
-    /**
-     * Выбор перегрузки. Сначала ищем точное совпадение типов, потом совместимое
-     * по наследованию - чтобы Combine(Integer) не перехватывал вызов, для которого
-     * есть Combine(Real).
-     */
     private MethodSymbol resolve(List<MethodSymbol> candidates, List<ClassSymbol> argumentTypes) {
         List<MethodSymbol> byCount = candidates.stream()
                 .filter(method -> method.getParameters().size() == argumentTypes.size())
@@ -609,10 +636,6 @@ public final class SemanticAnalyzer {
 
     // проверка границ массива
 
-    /**
-     * Если массив создан с постоянной длиной, а индекс в get/set тоже постоянный,
-     * выход за границу виден уже при компиляции.
-     */
     private void checkArrayBounds(MethodCall call, List<ClassSymbol> argumentTypes) {
         if (!(call.getReceiver() instanceof NameReference reference)) {
             return;
@@ -648,7 +671,6 @@ public final class SemanticAnalyzer {
         }
     }
 
-    /** Значение целой константы, если выражение вычислимо при компиляции. */
     static Integer constantInt(Expression expression) {
         if (expression instanceof IntegerLiteral literal) {
             return literal.getValue();
@@ -678,11 +700,6 @@ public final class SemanticAnalyzer {
         return null;
     }
 
-    /**
-     * Этот ли узел породил символ. Если имя класса объявлено дважды, символ
-     * принадлежит первому объявлению, и второе надо целиком пропустить -
-     * иначе оно затрёт родителя и члены первого.
-     */
     private boolean owns(ClassSymbol symbol, ClassDeclaration declaration) {
         return symbol != null && !symbol.isBuiltin()
                 && declaration.getSpan().equals(symbol.getSpan());

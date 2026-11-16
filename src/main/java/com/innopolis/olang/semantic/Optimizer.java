@@ -96,11 +96,6 @@ public final class Optimizer {
         return member;
     }
 
-    /**
-     * Тело метода целиком. Удаление неиспользуемых переменных делается здесь,
-     * а не внутри каждого блока: переменная, объявленная снаружи, может
-     * использоваться во вложенном цикле, и смотреть надо на всё тело сразу.
-     */
     private List<BodyElement> rewriteMethodBody(List<BodyElement> body) {
         List<BodyElement> rewritten = rewriteBody(body);
         Set<String> used = new HashSet<>();
@@ -226,11 +221,6 @@ public final class Optimizer {
         return result;
     }
 
-    /**
-     * Имена, которые где-либо читаются или которым что-либо присваивается.
-     * Присваивание тоже считается использованием: если убрать объявление,
-     * присваивание останется без переменной.
-     */
     private void collectUsedNames(List<BodyElement> body, Set<String> used) {
         for (BodyElement element : body) {
             if (element instanceof VariableDeclaration declaration) {
@@ -270,11 +260,6 @@ public final class Optimizer {
         }
     }
 
-    /**
-     * Можно ли выбросить выражение, не изменив поведение программы.
-     * Осторожно: вызов метода может что-нибудь напечатать или изменить поле,
-     * поэтому вызовы считаем нечистыми всегда, даже Plus.
-     */
     private boolean isPure(Expression expression) {
         if (expression instanceof IntegerLiteral
                 || expression instanceof RealLiteral

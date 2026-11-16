@@ -1,5 +1,6 @@
 package com.innopolis.olang;
 
+import com.innopolis.olang.codegen.JasminGenerator;
 import com.innopolis.olang.lexer.LexicalException;
 import com.innopolis.olang.lexer.Lexer;
 import com.innopolis.olang.lexer.Token;
@@ -15,22 +16,27 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Точка входа компилятора.
  *
- * Конвейер: лексер - парсер - семантический анализ - оптимизация - печать дерева.
+ * Конвейер: лексер - парсер - семантика - оптимизация - генерация кода
  *
  * Флаги:
- *   --tokens напечатать поток токенов и выйти;
- *   --no-optimize проверить, но дерево не трогать;
- *   --diff напечатать дерево до и после оптимизации.
+ *   --tokens напечатать поток токенов и выйти
+ *   --no-optimize проверить, дерево не трогать
+ *   --diff напечатать дерево до и после оптимизации
+ *   --jasmin сгенерировать файлы .j в папку out
  */
 public final class Main {
 
+    private static final Path OUTPUT = Path.of("out");
+
     public static void main(String[] args) throws IOException {
         if (args.length < 1 || args.length > 2) {
-            System.err.println("usage: olang [--tokens | --no-optimize | --diff] <file.o91>");
+            System.err.println(
+                    "usage: olang [--tokens | --no-optimize | --diff | --jasmin] <file.o91>");
             System.exit(1);
         }
 
@@ -52,14 +58,8 @@ public final class Main {
 
             Program program = new Parser(tokens).parseProgram();
 
-            // Семантика: проверки, которые дерево не меняют.
-            List<SemanticError> errors = new SemanticAnalyzer().analyze(program);
-            if (!errors.isEmpty()) {
-                for (SemanticError error : errors) {
-                    System.err.println(name + ":" + error);
-                }
-                System.err.println(errors.size() + " semantic error(s)");
-                System.exit(1);
+            if (report(name, new SemanticAnalyzer().analyze(program))) {
+                return;
             }
 
             if (flag.equals("--no-optimize")) {
@@ -73,9 +73,13 @@ public final class Main {
                 System.out.println();
             }
 
-            // Оптимизация: преобразования, которые дерево меняют.
             Optimizer optimizer = new Optimizer();
             Program optimized = optimizer.optimize(program);
+
+            if (flag.equals("--jasmin")) {
+                generate(name, optimized);
+                return;
+            }
 
             if (flag.equals("--diff")) {
                 System.out.println("-- after optimization");
@@ -94,5 +98,40 @@ public final class Main {
             System.err.println(name + ":" + e.getMessage());
             System.exit(1);
         }
+    }
+
+    /**
+     * Генерация кода идёт по дереву, которое вернул оптимизатор, поэтому анализ
+     * запускается второй раз. Это нужно по делу: типы и разрешённые вызовы были
+     * записаны для старых узлов, а оптимизатор построил новые. Заодно получается
+     * бесплатная проверка, что оптимизации не сломали программу - если бы сломали,
+     * второй анализ выдал бы ошибки.
+     */
+    private static void generate(String name, Program optimized) throws IOException {
+        SemanticAnalyzer analyzer = new SemanticAnalyzer();
+        if (report(name, analyzer.analyze(optimized))) {
+            return;
+        }
+
+        Files.createDirectories(OUTPUT);
+        Map<String, String> files = new JasminGenerator(analyzer).generate(optimized);
+        for (Map.Entry<String, String> entry : files.entrySet()) {
+            Path target = OUTPUT.resolve(entry.getKey() + ".j");
+            Files.writeString(target, entry.getValue());
+            System.out.println("written " + target);
+        }
+    }
+
+    /** Печатает ошибки и говорит, надо ли останавливаться. */
+    private static boolean report(String name, List<SemanticError> errors) {
+        if (errors.isEmpty()) {
+            return false;
+        }
+        for (SemanticError error : errors) {
+            System.err.println(name + ":" + error);
+        }
+        System.err.println(errors.size() + " semantic error(s)");
+        System.exit(1);
+        return true;
     }
 }
