@@ -32,7 +32,7 @@ final class Builtins {
         constructor(integer);
         constructor(integer, integer);
         constructor(integer, real);
-        arithmetic(integer, integer, real);
+        arithmetic(integer, integer, real, real);
         comparisons(integer, bool, integer, real);
         method(integer, "Min", integer, integer);
         method(integer, "Max", integer, integer);
@@ -45,7 +45,7 @@ final class Builtins {
         constructor(real);
         constructor(real, real);
         constructor(real, integer);
-        arithmetic(real, real, integer);
+        arithmetic(real, real, integer, real);
         comparisons(real, bool, real, integer);
         method(real, "Min", real, real);
         method(real, "Max", real, real);
@@ -101,10 +101,11 @@ final class Builtins {
     }
 
     /** Plus, Minus, Mult, Div, Rem - перегружены для своего типа и для второго. */
-    private static void arithmetic(ClassSymbol owner, ClassSymbol same, ClassSymbol other) {
+    private static void arithmetic(ClassSymbol owner, ClassSymbol same, ClassSymbol other,
+                                   ClassSymbol mixedResult) {
         for (String name : List.of("Plus", "Minus", "Mult", "Div", "Rem")) {
             method(owner, name, same, same);
-            method(owner, name, other, other);
+            method(owner, name, mixedResult, other);
         }
     }
 
