@@ -149,7 +149,7 @@ public final class JasminGenerator {
 
         emit("aload_0");
         emit("invokespecial " + superName(currentClass) + "/<init>()V");
-        emitFieldInitializers();
+        int initializerDepth = emitFieldInitializers();
 
         if (constructor != null) {
             emitBody(constructor.getBody());
@@ -157,20 +157,23 @@ public final class JasminGenerator {
         emit("return");
 
         return finishMethod("<init>" + parametersDescriptor(symbol) + "V",
-                constructor == null ? List.of() : constructor.getBody());
+                Math.max(initializerDepth, bodyDepth(constructor == null ? List.of() : constructor.getBody())));
     }
 
     /** Инициализаторы полей выполняются в каждом конструкторе, до его тела. */
-    private void emitFieldInitializers() {
+    private int emitFieldInitializers() {
+        int maxDepth = 0;
         for (MemberDeclaration member : currentDeclaration.getMembers()) {
             if (!(member instanceof VariableDeclaration field)) {
                 continue;
             }
             emit("aload_0");
+            maxDepth = Math.max(maxDepth, 1 + depth(field.getInitializer()));
             emitExpression(field.getInitializer());
             emit("putfield " + jvm(currentClass) + "/" + field.getName() + " "
                     + descriptor(currentClass.findField(field.getName()).getType()));
         }
+        return maxDepth;
     }
 
     // метод
@@ -187,7 +190,7 @@ public final class JasminGenerator {
             emit("areturn");
         }
 
-        return finishMethod(method.getName() + methodDescriptor(symbol), method.getBody());
+        return finishMethod(method.getName() + methodDescriptor(symbol), bodyDepth(method.getBody()));
     }
 
     private String generateEntryPoint(String className) {
@@ -213,9 +216,9 @@ public final class JasminGenerator {
         }
     }
 
-    private String finishMethod(String header, List<BodyElement> body) {
+    private String finishMethod(String header, int maxDepth) {
         return ".method public " + header + '\n'
-                + "    .limit stack " + stackLimit(body) + '\n'
+                + "    .limit stack " + Math.max(4, maxDepth + 2) + '\n'
                 + "    .limit locals " + nextSlot + '\n'
                 + code
                 + ".end method\n\n";
@@ -480,10 +483,6 @@ public final class JasminGenerator {
 
     private void emit(String instruction) {
         code.append("    ").append(instruction).append('\n');
-    }
-
-    private int stackLimit(List<BodyElement> body) {
-        return Math.max(4, bodyDepth(body) + 2);
     }
 
     private int bodyDepth(List<BodyElement> body) {

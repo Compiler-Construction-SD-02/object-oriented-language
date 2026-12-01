@@ -1,0 +1,24 @@
+class Ticket is
+    method Price : Integer => Integer(100)
+end
+
+class StudentTicket extends Ticket is
+    method Price : Integer => Integer(60)
+end
+
+class BoxOffice is
+    var total : Integer(0)
+    method Sell(ticket: Ticket) is
+        total := total.Plus(ticket.Price())
+    end
+    method Revenue : Integer => total
+end
+
+class Main is
+    this() is
+        var office : BoxOffice()
+        office.Sell(Ticket())
+        office.Sell(StudentTicket())
+        office.Revenue().Print()
+    end
+end
