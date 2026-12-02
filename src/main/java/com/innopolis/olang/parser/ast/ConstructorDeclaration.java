@@ -7,12 +7,30 @@ import lombok.RequiredArgsConstructor;
 import java.util.List;
 
 /**
- * Объявление конструктора
+ * Представляет объявление конструктора класса
+ *
+ * Пример:
+ * this(start: Integer) is
+ *     count := start
+ * end
+ *
+ * parameters содержит ParameterDeclaration(start)
+ * body содержит Assignment(count)
+ *
+ * Конструктор не имеет отдельного имени и возвращаемого типа
+ * Для его объявления используется ключевое слово this
+ *
+ * Тело может содержать объявления локальных переменных
+ * и любые реализации Statement
  */
 @Getter
 @RequiredArgsConstructor
 public final class ConstructorDeclaration extends Node implements MemberDeclaration {
 
+    /**
+     * Список параметров конструктора
+     * Пустой список означает отсутствие параметров
+     */
     private final List<ParameterDeclaration> parameters;
 
     private final List<BodyElement> body;

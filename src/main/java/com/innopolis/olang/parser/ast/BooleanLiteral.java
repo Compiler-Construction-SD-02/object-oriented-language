@@ -5,7 +5,12 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Логический литерал: true или false
+ * Представляет логический литерал true или false
+ *
+ * Парсер преобразует токены TRUE и FALSE
+ * в соответствующее значение типа boolean
+ *
+ * Является конечным узлом AST и не содержит дочерних узлов
  */
 @Getter
 @RequiredArgsConstructor

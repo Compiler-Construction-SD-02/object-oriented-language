@@ -5,10 +5,21 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Тип не пишется - он берётся из выражения справа
+ * Представляет объявление переменной с начальным значением
  *
- * Объявить переменную можно и в классе, и в теле метода, поэтому узел
- * реализует обе роли сразу.
+ * Тип переменной явно не указывается, а определяется
+ * из инициализирующего выражения при семантическом анализе
+ *
+ * Примеры:
+ * var x : 42
+ * var y : Integer(5)
+ * var z : x.Plus(y)
+ *
+ * Переменную можно объявить непосредственно внутри класса
+ * или внутри тела метода, конструктора, условия или цикла
+ *
+ * Поэтому узел реализует одновременно
+ * MemberDeclaration и BodyElement
  */
 @Getter
 @RequiredArgsConstructor
@@ -17,8 +28,17 @@ public final class VariableDeclaration extends Node implements MemberDeclaration
     private final String name;
 
     /**
-     * Выражение справа от двоеточия. Оно же задаёт тип переменной
-     * Объект ConstructorInvocation
+     * Инициализирующее выражение справа от двоеточия.
+     *
+     * Примеры возможных узлов:
+     * var x : 42         -> IntegerLiteral
+     * var x : 3.14       -> RealLiteral
+     * var x : true       -> BooleanLiteral
+     * var x : y          -> NameReference
+     * var x : Integer(5) -> ConstructorInvocation
+     * var x : a.Plus(b)  -> MethodCall
+     * var x : point.x    -> FieldAccess
+     * var x : this       -> ThisExpression
      */
     private final Expression initializer;
 

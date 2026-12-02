@@ -27,19 +27,68 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Печать дерева отступами
+ * Формирует текстовое представление AST с помощью отступов
+ *
+ * Получает уже построенное дерево и рекурсивно обходит его
+ * в глубину (Depth-First Search)
+ *
+ * Каждый узел печатается в соответствии с его типом
+ * Дочерние узлы обычно печатаются с увеличенным отступом,
+ * благодаря чему видна вложенность конструкций.
+ *
+ * Используется при запуске компилятора с флагами --ast и --diff
+ *
+ * Не изменяет AST и не выполняет семантических проверок
  */
 public final class AstPrinter {
 
+    /**
+     * Буфер, в котором постепенно формируется
+     * текстовое представление дерева
+     */
     private final StringBuilder out = new StringBuilder();
 
+    /**
+     * Точка входа для печати AST
+     *
+     * Получает корневой узел Program, перебирает все объявления классов и запускает рекурсивный обход каждого из них
+     *
+     * Сам узел Program не печатается
+     * Каждый ClassDeclaration печатается с глубиной 0
+     *
+     * @param program корневой узел AST
+     * @return текстовое представление программы
+     */
     public String print(Program program) {
+        out.setLength(0);
+
         for (ClassDeclaration declaration : program.getClasses()) {
             printNode(declaration, 0);
         }
         return out.toString();
     }
 
+    /**
+     * Рекурсивно печатает узел AST и его дочерние узлы
+     *
+     * Использует pattern matching for switch, чтобы определить конкретный тип узла и выбрать способ его печати
+     *
+     * Например:
+     * VariableDeclaration печатает имя переменной, а затем её инициализирующее выражение
+     *
+     * MethodCall печатает имя метода, receiver и аргументы
+     *
+     * IntegerLiteral печатает числовое значение и не требует дальнейшего рекурсивного обхода
+     *
+     * Дочерние узлы обычно передаются в printNode с глубиной depth + 1
+     *
+     * Параметр имеет тип Object, поскольку интерфейсы Expression,
+     * Statement, BodyElement и MemberDeclaration не наследуются
+     * от Node напрямую, хотя все их конкретные реализации являются наследниками Node
+     *
+     * @param node текущий узел AST
+     * @param depth уровень вложенности при печати
+     */
     private void printNode(Object node, int depth) {
         switch (node) {
             case ClassDeclaration declaration -> {
@@ -119,18 +168,70 @@ public final class AstPrinter {
         }
     }
 
+    /**
+     * Печатает последовательность элементов тела метода,
+     * конструктора, условного оператора или цикла
+     *
+     * BodyElement может быть представлен следующими узлами:
+     * VariableDeclaration, Assignment, IfStatement,
+     * WhileLoop, ReturnStatement, ExpressionStatement
+     *
+     * Все элементы одного тела печатаются на одинаковой глубине
+     * Необходимый отступ уже определяется вызывающим методом
+     *
+     * @param body список элементов тела
+     * @param depth уровень вложенности при печати
+     */
     private void printBody(List<BodyElement> body, int depth) {
         for (BodyElement element : body) {
             printNode(element, depth);
         }
     }
 
+    /**
+     * Преобразует список параметров метода или конструктора
+     * в строку для отображения в AST
+     *
+     * Каждый ParameterDeclaration преобразуется в строку,
+     * содержащую имя и тип параметра
+     *
+     * Полученные строки объединяются через запятую
+     * и заключаются в круглые скобки
+     *
+     * Примеры результата:
+     * (a: Integer, b: Real)
+     * (start: Integer)
+     * ()
+     *
+     * Если список параметров пустой, возвращается "()"
+     *
+     * @param parameters список объявлений параметров
+     * @return отформатированная строка параметров
+     */
     private String parameters(List<ParameterDeclaration> parameters) {
         return parameters.stream()
                 .map(parameter -> parameter.getName() + ": " + parameter.getTypeName())
                 .collect(Collectors.joining(", ", "(", ")"));
     }
 
+    /**
+     * Добавляет одну строку в текстовое представление AST
+     * Перед текстом добавляются отступы: два пробела на каждый уровень вложенности
+     * После текста добавляется символ перевода строки
+     *
+     * Например, последовательность вызовов:
+     * write(0, "class A");
+     * write(1, "var x");
+     * write(2, "int 42");
+     *
+     * Формирует следующий результат:
+     * class A
+     *   var x
+     *     int 42
+     *
+     * @param depth уровень вложенности (количество пар пробелов)
+     * @param text текст, который необходимо добавить
+     */
     private void write(int depth, String text) {
         out.append("  ".repeat(depth)).append(text).append('\n');
     }

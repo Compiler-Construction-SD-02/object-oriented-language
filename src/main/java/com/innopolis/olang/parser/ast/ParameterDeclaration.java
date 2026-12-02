@@ -5,10 +5,19 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 /**
- * ParameterDeclaration : Identifier : ClassName
+ * Представляет объявление одного параметра метода или конструктора
  *
- * Здесь после двоеточия стоит именно имя класса, а не выражение -
- * в отличие от объявления переменной.
+ * Пример:
+ * method Add(a: Integer, b: Integer) : Integer
+ *
+ * Для каждого параметра создаётся отдельный узел:
+ * ParameterDeclaration(name = "a", typeName = "Integer")
+ * ParameterDeclaration(name = "b", typeName = "Integer")
+ *
+ * В отличие от VariableDeclaration, тип параметра
+ * указывается явно, а инициализирующее выражение отсутствует
+ *
+ * Существование указанного типа проверяется на этапе семантического анализа
  */
 @Getter
 @RequiredArgsConstructor

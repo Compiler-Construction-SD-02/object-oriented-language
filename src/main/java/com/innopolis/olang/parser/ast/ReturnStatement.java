@@ -6,6 +6,20 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * Представляет возврат из метода
+ *
+ * Примеры:
+ * return 42        -> IntegerLiteral
+ * return x         -> NameReference
+ * return a.Plus(b) -> MethodCall
+ * return           -> null
+ *
+ * Также создаётся парсером при обработке
+ * короткой формы объявления метода:
+ *
+ * method Get : Integer => count
+ *
+ * Соответствие возвращаемого значения типу метода
+ * проверяется при семантическом анализе
  */
 @Getter
 @RequiredArgsConstructor

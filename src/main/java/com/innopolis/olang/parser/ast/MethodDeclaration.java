@@ -7,8 +7,25 @@ import lombok.RequiredArgsConstructor;
 import java.util.List;
 
 /**
- * Короткую форму => Expression парсер сразу превращает в тело из одного
- * return, потому что смысл у них одинаковый
+ * Представляет объявление метода класса
+ *
+ * Пример:
+ * method Add(a: Integer, b: Integer) : Integer is
+ *     return a.Plus(b)
+ * end
+ *
+ * name = "Add"
+ * parameters = два узла ParameterDeclaration
+ * returnTypeName = "Integer"
+ * body = список с одним ReturnStatement
+ *
+ * Метод может не иметь параметров или возвращаемого значения
+ *
+ * Короткая форма:
+ * method Get : Integer => count
+ *
+ * Парсер преобразует её в тело из одного ReturnStatement
+ * Поэтому отдельный тип узла для коротких методов не нужен
  */
 @Getter
 @RequiredArgsConstructor
@@ -24,8 +41,17 @@ public final class MethodDeclaration extends Node implements MemberDeclaration {
      */
     private final String returnTypeName;
 
-    /** Тело метода
-     * null, если тела нет вообще - такой метод абстрактный
+    /**
+     * Тело метода
+     *
+     * Может содержать VariableDeclaration и любые реализации
+     * Statement: Assignment, IfStatement, WhileLoop,
+     * ReturnStatement, ExpressionStatement
+     *
+     * Пустой список означает, что тело существует, но не содержит
+     * ни одного оператора
+     *
+     * null означает, что тело метода отсутствует
      */
     private final List<BodyElement> body;
 
@@ -35,7 +61,9 @@ public final class MethodDeclaration extends Node implements MemberDeclaration {
     private final Span span;
 
     /**
-     * Тела нет - значит метод только объявлен, а реализован в наследниках
+     * Проверяет, отсутствует ли тело метода
+     *
+     * @return true, если метод объявлен без тела
      */
     public boolean isAbstract() {
         return body == null;

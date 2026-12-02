@@ -41,10 +41,14 @@ import java.util.List;
  */
 public final class Parser {
 
-    /** Готовый поток токенов из лексера */
+    /**
+     * Готовый поток токенов из лексера
+     */
     private final List<Token> tokens;
 
-    /** Индекс токена, который сейчас рассматриваем */
+    /**
+     * Индекс токена, который сейчас рассматриваем
+     */
     private int pos = 0;
 
     public Parser(List<Token> tokens) {
@@ -53,7 +57,15 @@ public final class Parser {
 
     // объявления
 
-    /** Program : { ClassDeclaration } - точка входа */
+    /**
+     * Точка входа синтаксического анализатора
+     * Последовательно разбирает объявления классов до достижения токена EOF
+     * Каждый разобранный класс добавляется в список, на основе которого создаётся корневой узел AST
+     * Если исходная программа пустая, возвращается Program с пустым списком классов
+     *
+     * @return корневой узел абстрактного синтаксического дерева
+     * @throws SyntaxException при нарушении синтаксиса программы
+     */
     public Program parseProgram() {
         List<ClassDeclaration> classes = new ArrayList<>();
         while (!check(TokenType.EOF)) {
@@ -62,7 +74,18 @@ public final class Parser {
         return new Program(classes);
     }
 
-    /** ClassDeclaration : class ClassName [ extends ClassName ] is { MemberDeclaration } end */
+    /**
+     * Разбирает объявление одного класса
+     * Получает имя класса и необязательное имя родительского класса
+     * Последовательно разбирает объявления членов класса до достижения закрывающего токена END
+     * Если наследование отсутствует, baseName равен null. Если класс не содержит членов, members является пустым списком
+     * В качестве Span используются координаты имени класса
+     * Существование родительского класса проверяется на этапе семантического анализа
+     *
+     * @return узел объявления класса
+     * @throws SyntaxException при нарушении синтаксиса
+     *         объявления класса
+     */
     private ClassDeclaration parseClassDeclaration() {
         expect(TokenType.CLASS, "'class'");
         Token name = expect(TokenType.IDENTIFIER, "class name");
@@ -84,7 +107,14 @@ public final class Parser {
         return new ClassDeclaration(name.getText(), baseName, members, name.getSpan());
     }
 
-    /** MemberDeclaration : VariableDeclaration | MethodDeclaration | ConstructorDeclaration */
+    /**
+     * Определяет вид объявления члена класса по типу текущего токена
+     * Делегирует разбор объявления поля, метода или конструктора соответствующему методу
+     * Самостоятельно не потребляет токены
+     *
+     * @return узел объявления члена класса
+     * @throws SyntaxException если текущий токен не является началом допустимого объявления
+     */
     private MemberDeclaration parseMemberDeclaration() {
         return switch (peek().getType()) {
             case VAR -> parseVariableDeclaration();
@@ -94,7 +124,6 @@ public final class Parser {
         };
     }
 
-    /** VariableDeclaration : var Identifier : Expression */
     private VariableDeclaration parseVariableDeclaration() {
         expect(TokenType.VAR, "'var'");
         Token name = expect(TokenType.IDENTIFIER, "variable name");
@@ -103,11 +132,6 @@ public final class Parser {
         return new VariableDeclaration(name.getText(), initializer, name.getSpan());
     }
 
-    /**
-     * MethodDeclaration : MethodHeader [ MethodBody ]
-     * MethodHeader      : method Identifier [ Parameters ] [ : ClassName ]
-     * MethodBody        : is Body end | => Expression
-     */
     private MethodDeclaration parseMethodDeclaration() {
         expect(TokenType.METHOD, "'method'");
         Token name = expect(TokenType.IDENTIFIER, "method name");
@@ -137,7 +161,6 @@ public final class Parser {
         return new MethodDeclaration(name.getText(), parameters, returnTypeName, body, name.getSpan());
     }
 
-    /** ConstructorDeclaration : this [ Parameters ] is Body end */
     private ConstructorDeclaration parseConstructorDeclaration() {
         Token keyword = expect(TokenType.THIS, "'this'");
 
@@ -152,11 +175,6 @@ public final class Parser {
         return new ConstructorDeclaration(parameters, body, keyword.getSpan());
     }
 
-    /**
-     * Parameters : ( ParameterDeclaration { , ParameterDeclaration } )
-     *
-     * Пустые скобки тоже разрешены
-     */
     private List<ParameterDeclaration> parseParameters() {
         expect(TokenType.LPARENTHESIS, "'('");
 
@@ -172,7 +190,6 @@ public final class Parser {
         return parameters;
     }
 
-    /** ParameterDeclaration : Identifier : ClassName */
     private ParameterDeclaration parseParameterDeclaration() {
         Token name = expect(TokenType.IDENTIFIER, "parameter name");
         expect(TokenType.COLON, "':'");
@@ -182,9 +199,6 @@ public final class Parser {
 
     // тело и операторы
 
-    /**
-     * Body : { VariableDeclaration | Statement }
-     */
     private List<BodyElement> parseBody(TokenType... terminators) {
         List<BodyElement> body = new ArrayList<>();
 
@@ -198,7 +212,6 @@ public final class Parser {
         return body;
     }
 
-    /** Statement : Assignment | WhileLoop | IfStatement | ReturnStatement | Expression */
     private Statement parseStatement() {
         if (check(TokenType.WHILE)) {
             return parseWhileLoop();
@@ -216,7 +229,6 @@ public final class Parser {
         return parseExpressionStatement();
     }
 
-    /** Assignment : Identifier := Expression */
     private Assignment parseAssignment() {
         Token target = expect(TokenType.IDENTIFIER, "variable name");
         expect(TokenType.ASSIGN, "':='");
@@ -224,7 +236,6 @@ public final class Parser {
         return new Assignment(target.getText(), value, target.getSpan());
     }
 
-    /** WhileLoop : while Expression loop Body end */
     private WhileLoop parseWhileLoop() {
         Token keyword = expect(TokenType.WHILE, "'while'");
         Expression condition = parseExpression();
@@ -234,7 +245,6 @@ public final class Parser {
         return new WhileLoop(condition, body, keyword.getSpan());
     }
 
-    /** IfStatement : if Expression then Body [ else Body ] end */
     private IfStatement parseIfStatement() {
         Token keyword = expect(TokenType.IF, "'if'");
         Expression condition = parseExpression();
@@ -251,14 +261,12 @@ public final class Parser {
         return new IfStatement(condition, thenBody, elseBody, keyword.getSpan());
     }
 
-    /** ReturnStatement : return [ Expression ] */
     private ReturnStatement parseReturnStatement() {
         Token keyword = expect(TokenType.RETURN, "'return'");
         Expression value = startsExpression() ? parseExpression() : null;
         return new ReturnStatement(value, keyword.getSpan());
     }
 
-    /** Выражение в роли оператора: вызов ради действия, результат выбрасываем. */
     private ExpressionStatement parseExpressionStatement() {
         Span span = peek().getSpan();
         return new ExpressionStatement(parseExpression(), span);
@@ -266,9 +274,6 @@ public final class Parser {
 
     // выражения
 
-    /**
-     * Expression : Primary { . Identifier [ Arguments ] }
-     */
     private Expression parseExpression() {
         Expression expression = parsePrimary();
 
@@ -282,11 +287,6 @@ public final class Parser {
         return expression;
     }
 
-    /**
-     * Primary : IntegerLiteral | RealLiteral | BooleanLiteral
-     *         | this | Identifier | ClassName Arguments
-     *         | ( Expression )
-     */
     private Expression parsePrimary() {
         Token token = peek();
 
@@ -326,7 +326,6 @@ public final class Parser {
         }
     }
 
-    /** Arguments : ( [ Expression { , Expression } ] ) */
     private List<Expression> parseArguments() {
         expect(TokenType.LPARENTHESIS, "'('");
 
@@ -342,16 +341,12 @@ public final class Parser {
         return arguments;
     }
 
-    /**
-     * Может ли выражение начаться с текущего токена.
-     */
     private boolean startsExpression() {
         return isAnyOf(TokenType.INT_LITERAL, TokenType.REAL_LITERAL,
                 TokenType.TRUE, TokenType.FALSE, TokenType.THIS, TokenType.IDENTIFIER,
                 TokenType.LPARENTHESIS);
     }
 
-    /** Лексер проверил, что это цифры, но в int они могут и не влезть. */
     private int parseInt(Token token) {
         try {
             return Integer.parseInt(token.getText());
@@ -362,23 +357,33 @@ public final class Parser {
 
     // вспомогательные методы
 
-    /** Текущий токен, не сдвигая позицию */
+    /**
+     * Текущий токен, не сдвигая позицию
+     */
     private Token peek() {
         return tokens.get(pos);
     }
 
-    /** Токен на offset вперёд. За концом списка отдаём EOF */
+    /**
+     * Токен на offset вперёд
+     * За концом списка отдаём EOF
+     */
     private Token peek(int offset) {
         int i = pos + offset;
         return i < tokens.size() ? tokens.get(i) : tokens.get(tokens.size() - 1);
     }
 
-    /** Текущий токен такого вида? Нужно, чтобы выбрать ветку разбора */
+    /**
+     * Текущий токен такого вида?
+     * Нужно, чтобы выбрать ветку разбора
+     */
     private boolean check(TokenType type) {
         return peek().getType() == type;
     }
 
-    /** Текущий токен - любой из перечисленных? */
+    /**
+     * Текущий токен - любой из перечисленных?
+     */
     private boolean isAnyOf(TokenType... types) {
         for (TokenType type : types) {
             if (check(type)) {
@@ -388,12 +393,16 @@ public final class Parser {
         return false;
     }
 
-    /** Съесть текущий токен и вернуть его */
+    /**
+     * Съесть текущий токен и вернуть его
+     */
     private Token advance() {
         return tokens.get(pos++);
     }
 
-    /** Съесть токен, если он такого вида */
+    /**
+     * Съесть токен, если он такого вида
+     */
     private boolean match(TokenType type) {
         if (check(type)) {
             advance();
@@ -402,7 +411,10 @@ public final class Parser {
         return false;
     }
 
-    /** Съесть обязательный токен. Не тот вид - это ошибка в программе. */
+    /**
+     * Съесть обязательный токен
+     * Не тот вид - это ошибка в программе
+     */
     private Token expect(TokenType type, String what) {
         if (check(type)) {
             return advance();
@@ -410,7 +422,9 @@ public final class Parser {
         throw error("expected " + what);
     }
 
-    /** Ошибка с координатами того токена, на котором споткнулись. */
+    /**
+     * Ошибка с координатами того токена, на котором споткнулись
+     */
     private SyntaxException error(String message) {
         return new SyntaxException(message + ", found " + peek().getType(), peek().getSpan());
     }

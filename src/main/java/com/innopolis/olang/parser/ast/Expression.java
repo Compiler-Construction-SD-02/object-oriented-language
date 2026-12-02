@@ -1,7 +1,14 @@
 package com.innopolis.olang.parser.ast;
 
 /**
- * Обозначает узлы, представляющие выражения - конструкции, которые могут вычисляться
+ * Обозначает операторы языка
+ *
+ * Возможные реализации:
+ * Assignment, IfStatement, WhileLoop,
+ * ReturnStatement, ExpressionStatement
+ *
+ * Любой оператор может находиться в теле метода
+ * или конструктора, поэтому Statement расширяет BodyElement
  */
 public interface Expression {
 }
