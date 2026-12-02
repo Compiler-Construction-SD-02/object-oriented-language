@@ -1,5 +1,7 @@
 package com.innopolis.olang;
 
+import com.innopolis.olang.cli.ArgumentParser;
+import com.innopolis.olang.cli.CompilerOptions;
 import com.innopolis.olang.codegen.JasminGenerator;
 import com.innopolis.olang.lexer.LexicalException;
 import com.innopolis.olang.lexer.Lexer;
@@ -18,80 +20,88 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Точка входа компилятора.
- *
- * Конвейер: лексер - парсер - семантика - оптимизация - генерация кода
- *
- * Флаги:
- *   --tokens напечатать поток токенов и выйти
- *   --no-optimize проверить, дерево не трогать
- *   --diff напечатать дерево до и после оптимизации
- *   --jasmin сгенерировать файлы .j в папку out
- */
 public final class Main {
 
     private static final Path OUTPUT = Path.of("out");
 
-    public static void main(String[] args) throws IOException {
-        if (args.length < 1 || args.length > 2) {
-            System.err.println(
-                    "usage: olang [--tokens | --no-optimize | --diff | --jasmin] <file.o91>");
+    public static void main(String[] args) {
+        try {
+            CompilerOptions options = ArgumentParser.parse(args);
+
+            if (options.help()) {
+                ArgumentParser.printUsage();
+                return;
+            }
+
+            compile(options);
+
+        } catch (IllegalArgumentException e) {
+            System.err.println("Error: " + e.getMessage());
+            ArgumentParser.printUsage();
+            System.exit(1);
+
+        } catch (IOException e) {
+            System.err.println("I/O error: " + e.getMessage());
             System.exit(1);
         }
+    }
 
-        String flag = args.length == 2 ? args[0] : "";
-        Path file = Path.of(args[args.length - 1]);
+    private static void compile(CompilerOptions options)
+            throws IOException {
+
+        Path file = options.sourceFile();
         String source = Files.readString(file);
-        String name = String.valueOf(file.getFileName());
+        String name = file.getFileName().toString();
 
         try {
+            // 1. Lexical analysis
             List<Token> tokens = new Lexer(source).tokenize();
 
-            if (flag.equals("--tokens")) {
-                for (Token token : tokens) {
-                    System.out.println(token);
-                }
-                System.out.println("total tokens: " + tokens.size());
-                return;
+            if (options.printTokens()) {
+                printTokens(tokens);
             }
 
+            // 2. Syntax analysis
             Program program = new Parser(tokens).parseProgram();
 
-            if (report(name, new SemanticAnalyzer().analyze(program))) {
+            if (options.printAst() || options.printDiff()) {
+                printAst("Original AST", program);
+            }
+
+            // 3. Semantic analysis
+            SemanticAnalyzer analyzer = new SemanticAnalyzer();
+
+            if (report(name, analyzer.analyze(program))) {
+                System.exit(1);
                 return;
             }
 
-            if (flag.equals("--no-optimize")) {
-                System.out.print(new AstPrinter().print(program));
-                return;
-            }
+            // 4. Optimization
+            if (options.optimize()) {
+                Optimizer optimizer = new Optimizer();
+                program = optimizer.optimize(program);
 
-            if (flag.equals("--diff")) {
-                System.out.println("-- before optimization");
-                System.out.print(new AstPrinter().print(program));
-                System.out.println();
-            }
-
-            Optimizer optimizer = new Optimizer();
-            Program optimized = optimizer.optimize(program);
-
-            if (flag.equals("--jasmin")) {
-                generate(name, optimized);
-                return;
-            }
-
-            if (flag.equals("--diff")) {
-                System.out.println("-- after optimization");
-            }
-            System.out.print(new AstPrinter().print(optimized));
-
-            if (!optimizer.getApplied().isEmpty()) {
-                System.out.println();
-                System.out.println("-- optimizations applied:");
-                for (String message : optimizer.getApplied()) {
-                    System.out.println("   " + message);
+                if (options.printDiff()) {
+                    printAst("Optimized AST", program);
+                    printOptimizations(optimizer);
                 }
+
+                // 5. Semantic analysis of the optimized AST
+                analyzer = new SemanticAnalyzer();
+
+                if (report(name, analyzer.analyze(program))) {
+                    System.exit(1);
+                    return;
+                }
+            }
+
+            // 6. Code generation
+            if (!options.checkOnly()) {
+                generate(program, analyzer);
+            } else {
+                System.out.println(
+                        "Semantic checks passed successfully."
+                );
             }
 
         } catch (LexicalException | SyntaxException e) {
@@ -100,38 +110,71 @@ public final class Main {
         }
     }
 
-    /**
-     * Генерация кода идёт по дереву, которое вернул оптимизатор, поэтому анализ
-     * запускается второй раз. Это нужно по делу: типы и разрешённые вызовы были
-     * записаны для старых узлов, а оптимизатор построил новые. Заодно получается
-     * бесплатная проверка, что оптимизации не сломали программу - если бы сломали,
-     * второй анализ выдал бы ошибки.
-     */
-    private static void generate(String name, Program optimized) throws IOException {
-        SemanticAnalyzer analyzer = new SemanticAnalyzer();
-        if (report(name, analyzer.analyze(optimized))) {
+    private static void printTokens(List<Token> tokens) {
+        System.out.println("-- Tokens --");
+
+        for (Token token : tokens) {
+            System.out.println(token);
+        }
+
+        System.out.println("Total tokens: " + tokens.size());
+        System.out.println();
+    }
+
+    private static void printAst(String title, Program program) {
+        System.out.println("-- " + title + " --");
+        System.out.print(new AstPrinter().print(program));
+        System.out.println();
+    }
+
+    private static void printOptimizations(Optimizer optimizer) {
+        if (optimizer.getApplied().isEmpty()) {
+            System.out.println("No optimizations applied.");
             return;
         }
 
+        System.out.println("-- Optimizations applied --");
+
+        for (String message : optimizer.getApplied()) {
+            System.out.println("   " + message);
+        }
+
+        System.out.println();
+    }
+
+    private static void generate(
+            Program program,
+            SemanticAnalyzer analyzer
+    ) throws IOException {
+
+        Map<String, String> files =
+                new JasminGenerator(analyzer).generate(program);
+
         Files.createDirectories(OUTPUT);
-        Map<String, String> files = new JasminGenerator(analyzer).generate(optimized);
+
         for (Map.Entry<String, String> entry : files.entrySet()) {
             Path target = OUTPUT.resolve(entry.getKey() + ".j");
+
             Files.writeString(target, entry.getValue());
-            System.out.println("written " + target);
+
+            System.out.println("Written " + target);
         }
     }
 
-    /** Печатает ошибки и говорит, надо ли останавливаться. */
-    private static boolean report(String name, List<SemanticError> errors) {
+    private static boolean report(
+            String name,
+            List<SemanticError> errors
+    ) {
         if (errors.isEmpty()) {
             return false;
         }
+
         for (SemanticError error : errors) {
             System.err.println(name + ":" + error);
         }
+
         System.err.println(errors.size() + " semantic error(s)");
-        System.exit(1);
+
         return true;
     }
 }
