@@ -4,7 +4,10 @@ import com.innopolis.olang.lexer.Span;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
-/** Целый литерал: 0, 42. Лексема уже разобрана в число. */
+/**
+ * Целый литерал: 0, 42
+ * Лексема уже разобрана в число
+ */
 @Getter
 @RequiredArgsConstructor
 public final class IntegerLiteral extends Node implements Expression {

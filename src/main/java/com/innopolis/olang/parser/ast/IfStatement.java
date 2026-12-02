@@ -6,7 +6,9 @@ import lombok.RequiredArgsConstructor;
 
 import java.util.List;
 
-/** IfStatement : if Expression then Body [ else Body ] end */
+/**
+ * Представляет условный оператор
+ */
 @Getter
 @RequiredArgsConstructor
 public final class IfStatement extends Node implements Statement {
@@ -15,9 +17,14 @@ public final class IfStatement extends Node implements Statement {
 
     private final List<BodyElement> thenBody;
 
-    /** Ветка else. null, если её не написали. */
+    /**
+     * Ветка else
+     * null, если её не написали
+     */
     private final List<BodyElement> elseBody;
 
-    /** Координаты ключевого слова if. */
+    /**
+     * Координаты ключевого слова if
+     */
     private final Span span;
 }

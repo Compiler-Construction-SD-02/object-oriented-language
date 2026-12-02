@@ -7,7 +7,8 @@ import lombok.RequiredArgsConstructor;
 import java.util.List;
 
 /**
- * Создание объекта: ClassName Arguments. Например Integer(0) или Speaker().
+ * Создание объекта
+ * Например Integer(0) или Speaker()
  */
 @Getter
 @RequiredArgsConstructor
@@ -17,6 +18,8 @@ public final class ConstructorInvocation extends Node implements Expression {
 
     private final List<Expression> arguments;
 
-    /** Координаты имени класса. */
+    /**
+     * Координаты имени класса
+     */
     private final Span span;
 }

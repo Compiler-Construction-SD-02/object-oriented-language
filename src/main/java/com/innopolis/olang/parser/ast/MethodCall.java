@@ -7,18 +7,17 @@ import lombok.RequiredArgsConstructor;
 import java.util.List;
 
 /**
- * Вызов метода: Receiver . Identifier Arguments. Например a.Plus(b).
- *
- * receiver - это всё, что стоит слева от точки, само выражение. Поэтому
- * цепочка a.Plus(b).Mult(c) - это MethodCall(Mult), внутри которого лежит
- * MethodCall(Plus), внутри которого NameReference(a). Дерево растёт влево,
- * как и положено: вычисляется цепочка слева направо.
+ * Вызов метода
+ * Например, a.Plus(b).
+ * receiver - это всё, что стоит слева от точки, само выражение
  */
 @Getter
 @RequiredArgsConstructor
 public final class MethodCall extends Node implements Expression {
 
-    /** Объект, у которого зовём метод. */
+    /**
+     * Объект, у которого зовём метод
+     */
     private final Expression receiver;
 
     private final String methodName;

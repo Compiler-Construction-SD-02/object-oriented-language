@@ -13,6 +13,8 @@ public final class ExpressionStatement extends Node implements Statement {
 
     private final Expression expression;
 
-    /** Координаты начала выражения. */
+    /**
+     * Координаты начала выражения
+     */
     private final Span span;
 }

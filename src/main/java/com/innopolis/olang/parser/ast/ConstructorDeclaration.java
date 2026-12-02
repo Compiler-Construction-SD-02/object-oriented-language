@@ -7,7 +7,7 @@ import lombok.RequiredArgsConstructor;
 import java.util.List;
 
 /**
- * ConstructorDeclaration : this [ Parameters ] is Body end
+ * Объявление конструктора
  */
 @Getter
 @RequiredArgsConstructor
@@ -17,6 +17,8 @@ public final class ConstructorDeclaration extends Node implements MemberDeclarat
 
     private final List<BodyElement> body;
 
-    /** Координаты ключевого слова this. */
+    /**
+     * Координаты ключевого слова this
+     */
     private final Span span;
 }

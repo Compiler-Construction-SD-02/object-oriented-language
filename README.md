@@ -748,3 +748,20 @@ Generated files are stored in a separate directory under `target/runs/`.
 
 Rebuild the compiler with `mvn clean compile` after modifying
 its Java source code.
+
+
+## Lexical Analysis
+
+The lexical analyzer is implemented manually in Java. It reads the source code character by character and produces a list of tokens.
+
+Each token contains its type, original text, and position in the source file. The lexer recognizes keywords, identifiers, integer and real literals, and special symbols. Whitespace and single-line comments are skipped.
+
+The lexer uses lookahead to distinguish similar constructions, such as `:` and `:=`, or a decimal point and a member access operator.
+
+The longest-match principle is used to recognize complete lexemes before assigning their token types.
+
+All tokens are stored in a list and passed to the parser. This simplifies token lookahead during syntax analysis at the cost of additional memory consumption.
+
+If an invalid character or an unsupported symbol is encountered, the lexer throws a `LexicalException` containing the error message and its source coordinates.
+
+The lexer processes the source code in linear time, O(N), and requires O(N) memory, where N is the source code length.

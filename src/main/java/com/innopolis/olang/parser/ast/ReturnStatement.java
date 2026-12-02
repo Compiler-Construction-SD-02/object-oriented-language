@@ -5,17 +5,20 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 /**
- * ReturnStatement : return [ Expression ]
- *
- * Без выражения - выход из метода, который ничего не возвращает.
+ * Представляет возврат из метода
  */
 @Getter
 @RequiredArgsConstructor
 public final class ReturnStatement extends Node implements Statement {
 
-    /** Что возвращаем. null, если просто return. */
+    /**
+     * Что возвращаем
+     * null, если просто return
+     */
     private final Expression value;
 
-    /** Координаты ключевого слова return. */
+    /**
+     * Координаты ключевого слова return
+     */
     private final Span span;
 }

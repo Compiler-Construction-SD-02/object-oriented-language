@@ -5,16 +5,22 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Обращение к полю: Receiver . Identifier без скобок.
+ * Представляет обращение к полю объекта
+ * например, point.x
  */
 @Getter
 @RequiredArgsConstructor
 public final class FieldAccess extends Node implements Expression {
 
+    /**
+     * Выражение, результатом которого является объект, к полю которого мы обращаемся
+     */
     private final Expression receiver;
 
     private final String name;
 
-    /** Координаты имени после точки. */
+    /**
+     * Координаты имени после точки
+     */
     private final Span span;
 }

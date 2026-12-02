@@ -6,12 +6,16 @@ import lombok.RequiredArgsConstructor;
 
 import java.util.List;
 
-/** WhileLoop : while Expression loop Body end */
+/**
+ * Представляет цикл
+ */
 @Getter
 @RequiredArgsConstructor
 public final class WhileLoop extends Node implements Statement {
 
-    /** Условие. Должно вычисляться в Boolean - это проверит следующий этап. */
+    /**
+     * Условие
+     */
     private final Expression condition;
 
     private final List<BodyElement> body;
