@@ -10,13 +10,19 @@ import lombok.Getter;
 @EqualsAndHashCode
 public final class Span {
 
-    /** Номер строки, с единицы */
+    /**
+     * Номер строки, с единицы
+     */
     private final int line;
 
-    /** Индекс начала токена в строке, начиная с единицы */
+    /**
+     * Индекс начала токена в строке, начиная с единицы
+     */
     private final int startColumn;
 
-    /** Индекс конца токена в строке, начиная с единицы */
+    /**
+     * Индекс конца токена в строке, начиная с единицы
+     */
     private final int endColumn;
 
     public Span(int line, int startColumn, int endColumn) {
@@ -39,12 +45,16 @@ public final class Span {
         this.endColumn = endColumn;
     }
 
-    /** Координаты одного символа. Для токенов вроде . , ( ) */
+    /**
+     * Координаты одного символа. Для токенов вроде . , ( )
+     */
     public Span(int line, int column) {
         this(line, column, column);
     }
 
-    /** Сколько символов занимает токен */
+    /**
+     * Сколько символов занимает токен
+     */
     public int length() {
         return endColumn - startColumn + 1;
     }

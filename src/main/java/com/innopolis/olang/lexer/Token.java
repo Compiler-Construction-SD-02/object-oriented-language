@@ -12,13 +12,19 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class Token {
 
-    /** Вид токена. */
+    /**
+     * Вид токена
+     */
     private final TokenType type;
 
-    /** Лексема - фрагмент исходника как есть. У EOF пустая строка. */
+    /**
+     * Лексема - фрагмент исходника как есть. У EOF пустая строка
+     */
     private final String text;
 
-    /** Где токен находится в файле. */
+    /**
+     * Где токен находится в файле
+     */
     private final Span span;
 
     @Override

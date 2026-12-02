@@ -70,7 +70,10 @@ public enum TokenType {
     }
 
     /**
-     * Если слово является ключевым, то вернуть его вид, иначе обертку с null
+     * Определяет тип токена для переданного ключевого слова
+     *
+     * @param word слово из исходного текста
+     * @return Optional с типом токена, если слово является ключевым, иначе пустой Optional
      */
     public static Optional<TokenType> keyword(String word) {
         return Optional.ofNullable(KEYWORDS.get(word));

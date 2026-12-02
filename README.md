@@ -624,3 +624,127 @@ Keywords: `class`, `extends`, `is`, `end`, `var`, `method`, `this`, `while`, `lo
 `then`, `else`, `return`, `true`, `false`.
 
 Comments: `//` to end of line.
+
+
+## Building and running the compiler
+
+### Build
+
+From the repository root:
+
+```bash
+mvn clean compile
+```
+
+### Command-line interface
+
+The compiler accepts one source file and optional command-line flags.
+Flags can be combined and specified in any order.
+
+By default, the compiler performs semantic analysis,
+AST optimization, and Jasmin code generation.
+
+### Available options
+
+| Option | Description |
+|---|---|
+| `--tokens` | Print the token stream |
+| `--ast` | Print the original AST |
+| `--diff` | Print the AST before and after optimization |
+| `--no-optimize` | Disable AST optimization |
+| `--check` | Check the program without code generation |
+| `--jasmin` | Generate Jasmin assembly (default behavior) |
+| `--help`, `-h` | Display usage information |
+
+### Usage examples
+
+Compile a program with optimization enabled:
+
+```bash
+java -cp target/classes com.innopolis.olang.Main examples/23_optimizations.o91
+```
+
+Compile a program and print its tokens:
+
+```bash
+java -cp target/classes com.innopolis.olang.Main --tokens examples/23_optimizations.o91
+```
+
+Compile a program and print its original AST:
+
+```bash
+java -cp target/classes com.innopolis.olang.Main --ast examples/23_optimizations.o91
+```
+
+Compare the AST before and after optimization:
+
+```bash
+java -cp target/classes com.innopolis.olang.Main --diff examples/23_optimizations.o91
+```
+
+Generate Jasmin without optimization:
+
+```bash
+java -cp target/classes com.innopolis.olang.Main --no-optimize examples/23_optimizations.o91
+```
+
+Check a program without generating code:
+
+```bash
+java -cp target/classes com.innopolis.olang.Main --check examples/24_semantic_errors.o91
+```
+
+Check a program without optimization or code generation:
+
+```bash
+java -cp target/classes com.innopolis.olang.Main --check --no-optimize examples/23_optimizations.o91
+```
+
+Print tokens and compare the AST without generating code:
+
+```bash
+java -cp target/classes com.innopolis.olang.Main --tokens --diff --check examples/23_optimizations.o91
+```
+
+Display help:
+
+```bash
+java -cp target/classes com.innopolis.olang.Main --help
+```
+
+### Option validation
+
+The compiler rejects:
+
+- Unknown command-line options.
+- Multiple source files.
+- Missing source files (except in help mode).
+- Combining `--diff` with `--no-optimize`.
+- Combining `--jasmin` with `--check`.
+
+### Generated files
+
+Jasmin assembly files (`.j`) are written to the `out/`
+directory relative to the current working directory.
+
+### Running an O program
+
+On Windows, use the provided PowerShell script:
+
+```powershell
+.\run-o.ps1 -Source examples/23_optimizations.o91
+```
+
+The script performs the complete compilation and execution pipeline:
+
+1. Compiles the O source program to Jasmin assembly.
+2. Assembles the generated `.j` files into JVM `.class` files.
+3. Executes the generated program on the JVM.
+
+The script requires Java, Maven, and `jasmin.jar`
+in the repository root.
+
+Generated files are stored in a separate directory under `target/runs/`.
+
+Rebuild the compiler with `mvn clean compile` after modifying
+its Java source code.

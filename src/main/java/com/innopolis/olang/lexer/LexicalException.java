@@ -4,7 +4,7 @@ import lombok.Getter;
 
 /**
  * Встретилось то, из чего токен не собрать
- * Несёт координаты, чтобы сообщение показывало место
+ * Хранит координаты, чтобы сообщение показывало место
  */
 @Getter
 public class LexicalException extends RuntimeException {
